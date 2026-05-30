@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="theme-color" content="#e85d2f" />
+<title>英検3級 単語マスター</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.10/babel.min.js" crossorigin></script>
+<style>
+  html, body { margin: 0; padding: 0; }
+  #root { min-height: 100vh; }
+  /* オフライン時にCDNが読めなかった場合のフォールバック表示 */
+  .offline-note { display:none; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div style="font-family:sans-serif;text-align:center;padding:48px 20px;color:#999;">
+    読み込み中…<br><br>
+    <span style="font-size:13px;">（はじめて開くときはインターネット接続が必要です）</span>
+  </div>
+</div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useMemo, useEffect } = React;
+
+// ===== 単語データ（単語帳 0001〜0200・全200語） =====
+const WORDS = [
+  // --- Section 1 動詞（0001〜0015） ---
+  { id: "0001", word: "look", phonetic: "luk", kana: "るック", pos: "動詞", meaning: "（形容詞の前で）に見える、見る", ex: "look happy", exJa: "うれしそうに見える", note: "look + 形容詞 で「〜に見える」" },
+  { id: "0002", word: "take", phonetic: "teik", kana: "テイク", pos: "動詞", meaning: "（時間など）がかかる、（乗り物）に乗る、を持っていく、（試験・授業など）を受ける", ex: "take an hour by bus", exJa: "バスで1時間かかる", note: "過去 took / 過分 taken" },
+  { id: "0003", word: "make", phonetic: "meik", kana: "メイク", pos: "動詞", meaning: "（make A B で）A を B にする、を作る、（行為）を行う", ex: "make me tired", exJa: "私を疲れさせる", note: "過去・過分 made" },
+  { id: "0004", word: "see", phonetic: "siː", kana: "スィー", pos: "動詞", meaning: "が見える、（を）見る、に会う", ex: "What can you see from the window?", exJa: "窓から何が見えるか。", note: "過去 saw / 過分 seen" },
+  { id: "0005", word: "watch", phonetic: "wɑ(ː)tʃ", kana: "ワ(ー)ッチ", pos: "動詞", meaning: "を（注意して）見る", ex: "watch a baseball game on TV", exJa: "テレビで野球の試合を見る", note: "名 腕時計" },
+  { id: "0006", word: "give", phonetic: "giv", kana: "ギヴ", pos: "動詞", meaning: "（give A B で）A に B を与える［あげる］", ex: "give the plants water", exJa: "植物に水を与える", note: "過去 gave / 過分 given" },
+  { id: "0007", word: "work", phonetic: "wəːrk", kana: "ワーク", pos: "動詞", meaning: "働く、（機械などが）作動する、作業をする", ex: "work seven hours a day", exJa: "1日7時間働く", note: "名 仕事、職場" },
+  { id: "0008", word: "call", phonetic: "kɔːl", kana: "コーる", pos: "動詞", meaning: "（call A B で）A を B と呼ぶ、（に）電話をする", ex: "call him Ken", exJa: "彼をケンと呼ぶ", note: "名 電話をかけること／make a phone call で「電話をかける」" },
+  { id: "0009", word: "enjoy", phonetic: "indʒɔ́i", kana: "インヂョイ", pos: "動詞", meaning: "を楽しむ", ex: "enjoy my trip", exJa: "旅行を楽しむ", note: "enjoyable 形 楽しい、おもしろい" },
+  { id: "0010", word: "find", phonetic: "faind", kana: "ふァインド", pos: "動詞", meaning: "を見つける、とわかる", ex: "find a lost key", exJa: "なくしたかぎを見つける", note: "過去・過分 found" },
+  { id: "0011", word: "practice", phonetic: "prǽktis", kana: "プラクティス", pos: "動詞", meaning: "（を）練習する", ex: "practice the guitar", exJa: "ギターを練習する", note: "名 練習" },
+  { id: "0012", word: "tell", phonetic: "tel", kana: "テる", pos: "動詞", meaning: "（tell A B で）A に B を話す［教える］、を言う", ex: "tell him the story", exJa: "彼にその話をする", note: "過去・過分 told" },
+  { id: "0013", word: "leave", phonetic: "liːv", kana: "りーヴ", pos: "動詞", meaning: "を置き忘れる、を残す、（を）出発する", ex: "leave my bag on the train", exJa: "かばんを電車に置き忘れる", note: "過去・過分 left" },
+  { id: "0014", word: "need", phonetic: "niːd", kana: "ニード", pos: "動詞", meaning: "を必要とする", ex: "need some money", exJa: "いくらかのお金を必要とする", note: "" },
+  { id: "0015", word: "say", phonetic: "sei", kana: "セイ", pos: "動詞", meaning: "（を）言う、と書いてある", ex: "say something important", exJa: "何か重要なことを言う", note: "過去・過分 said" },
+  // --- Section 1 動詞（0016〜） ---
+  { id: "0016", word: "finish", phonetic: "fíniʃ", kana: "ふィニッシ", pos: "動詞", meaning: "を終える、終わる", ex: "finish my homework", exJa: "宿題を終える", note: "⇔ begin 始める、始まる" },
+  { id: "0017", word: "sell", phonetic: "sel", kana: "セる", pos: "動詞", meaning: "を売る", ex: "sell old books", exJa: "古本を売る", note: "⇔ buy 買う／過去・過分 sold" },
+  { id: "0018", word: "clean", phonetic: "kliːn", kana: "クリーン", pos: "動詞", meaning: "をきれいにする、を掃除する", ex: "clean the blackboard", exJa: "黒板をきれいにする", note: "形 きれいな、清潔な" },
+  { id: "0019", word: "wait", phonetic: "weit", kana: "ウェイト", pos: "動詞", meaning: "待つ", ex: "wait at the station", exJa: "駅で待つ", note: "wait at 〜で" },
+  { id: "0020", word: "become", phonetic: "bikʌ́m", kana: "ビカム", pos: "動詞", meaning: "（形容詞や名詞の前で）になる", ex: "become famous", exJa: "有名になる", note: "過去 became / 過分 become" },
+  { id: "0021", word: "show", phonetic: "ʃou", kana: "ショウ", pos: "動詞", meaning: "（show A B で）A に B を見せる、を見せる", ex: "show him my passport", exJa: "彼にパスポートを見せる", note: "名 ショー、（テレビの）番組" },
+  { id: "0022", word: "join", phonetic: "dʒɔin", kana: "ヂョイン", pos: "動詞", meaning: "に加わる、に参加する", ex: "join the art club", exJa: "美術部に加わる", note: "" },
+  { id: "0023", word: "bring", phonetic: "briŋ", kana: "ブリング", pos: "動詞", meaning: "を持ってくる、を連れてくる", ex: "bring my own lunch", exJa: "自分の昼食を持ってくる", note: "過去・過分 brought" },
+  { id: "0024", word: "move", phonetic: "muːv", kana: "ムーヴ", pos: "動詞", meaning: "を動かす、動く、引っ越す", ex: "move the table", exJa: "テーブルを動かす", note: "" },
+  { id: "0025", word: "put", phonetic: "put", kana: "プット", pos: "動詞", meaning: "を置く", ex: "put the key on the desk", exJa: "かぎを机の上に置く", note: "過去・過分 put" },
+  { id: "0026", word: "drive", phonetic: "draiv", kana: "ドゥライヴ", pos: "動詞", meaning: "（人）を車で送る、（を）運転する", ex: "drive him to school", exJa: "彼を学校まで車で送る", note: "過去 drove / 過分 driven" },
+  { id: "0027", word: "rain", phonetic: "rein", kana: "レイン", pos: "動詞", meaning: "（it を主語として）雨が降る", ex: "It's raining.", exJa: "雨が降っている。", note: "名 雨 / rainy 形 雨降りの" },
+  { id: "0028", word: "win", phonetic: "win", kana: "ウィン", pos: "動詞", meaning: "（に）勝つ、を勝ち取る", ex: "win a game", exJa: "試合に勝つ", note: "⇔ lose（に）負ける／過去・過分 won" },
+  { id: "0029", word: "speak", phonetic: "spiːk", kana: "スピーク", pos: "動詞", meaning: "（を）話す", ex: "speak English", exJa: "英語を話す", note: "過去 spoke / 過分 spoken / speech 名 スピーチ、演説" },
+  { id: "0030", word: "travel", phonetic: "trǽv(ə)l", kana: "トゥラヴェる", pos: "動詞", meaning: "旅行する", ex: "travel around the world", exJa: "世界中を旅行する", note: "名 旅行" },
+  { id: "0031", word: "hope", phonetic: "houp", kana: "ホウプ", pos: "動詞", meaning: "を望む、を願う", ex: "I hope to see you again soon.", exJa: "また近いうちに会えることを望んでいる。", note: "to do 〜すること／名 希望、望み" },
+  { id: "0032", word: "ride", phonetic: "raid", kana: "ライド", pos: "動詞", meaning: "（に）乗る", ex: "ride a bike", exJa: "自転車に乗る", note: "過去 rode / 過分 ridden" },
+  { id: "0033", word: "sound", phonetic: "saund", kana: "サウンド", pos: "動詞", meaning: "（形容詞の前で）に聞こえる、音がする", ex: "That sounds perfect to me.", exJa: "それは私には完ぺきに聞こえる。", note: "名 音、物音" },
+  { id: "0034", word: "wear", phonetic: "weər", kana: "ウェア", pos: "動詞", meaning: "を身につけている、を着ている", ex: "the boy wearing a cap", exJa: "帽子をかぶっている男の子", note: "過去 wore / 過分 worn" },
+  // --- Section 1 名詞 ---
+  { id: "0035", word: "train", phonetic: "trein", kana: "トゥレイン", pos: "名詞", meaning: "列車、電車", ex: "take a train", exJa: "列車に乗る", note: "動 を訓練する" },
+  { id: "0036", word: "hour", phonetic: "áuər", kana: "アウア", pos: "名詞", meaning: "1時間、（〜s）（勤務・営業などの）時間", ex: "for three hours", exJa: "3時間", note: "発音注意" },
+  { id: "0037", word: "weekend", phonetic: "wíːkend", kana: "ウィーケンド", pos: "名詞", meaning: "週末", ex: "this weekend", exJa: "今週末", note: "「平日」は weekday" },
+  { id: "0038", word: "restaurant", phonetic: "réstərənt", kana: "レストラント", pos: "名詞", meaning: "料理店、レストラン", ex: "a Chinese restaurant", exJa: "中華料理店", note: "" },
+  { id: "0039", word: "food", phonetic: "fuːd", kana: "ふード", pos: "名詞", meaning: "食べ物、料理", ex: "Japanese food", exJa: "日本の食べ物、日本食", note: "feed 動 にえさ［食べ物］を与える" },
+  { id: "0040", word: "month", phonetic: "mʌnθ", kana: "マンす", pos: "名詞", meaning: "（暦の上の）月", ex: "next month", exJa: "来月", note: "" },
+  { id: "0041", word: "station", phonetic: "stéiʃ(ə)n", kana: "ステイション", pos: "名詞", meaning: "駅、（警察や消防の）署", ex: "meet at the station", exJa: "駅で会う", note: "" },
+  { id: "0042", word: "festival", phonetic: "féstiv(ə)l", kana: "ふェスティヴァる", pos: "名詞", meaning: "祭り", ex: "a summer festival", exJa: "夏祭り", note: "" },
+  { id: "0043", word: "ticket", phonetic: "tíkət", kana: "ティケット", pos: "名詞", meaning: "チケット、切符", ex: "get two tickets", exJa: "チケットを2枚手に入れる", note: "" },
+  { id: "0044", word: "minute", phonetic: "mínit", kana: "ミニット", pos: "名詞", meaning: "（時間の）分、（通例 a 〜）ちょっとの間", ex: "for thirty minutes", exJa: "30分間", note: "発音注意" },
+  { id: "0045", word: "trip", phonetic: "trip", kana: "トゥリップ", pos: "名詞", meaning: "旅行", ex: "a school trip", exJa: "修学旅行", note: "≒ travel" },
+  { id: "0046", word: "movie", phonetic: "múːvi", kana: "ムーヴィ", pos: "名詞", meaning: "映画", ex: "watch a movie on TV", exJa: "テレビで映画を見る", note: "" },
+  { id: "0047", word: "parent", phonetic: "pé(ə)r(ə)nt", kana: "ペ(ア)レント", pos: "名詞", meaning: "親、（〜s）両親［親たち］", ex: "with my parents", exJa: "両親と一緒に", note: "" },
+  { id: "0048", word: "lesson", phonetic: "lés(ə)n", kana: "れスン", pos: "名詞", meaning: "レッスン、けいこ、授業", ex: "have dance lessons", exJa: "ダンスのレッスンがある", note: "" },
+  { id: "0049", word: "kind", phonetic: "kaind", kana: "カインド", pos: "名詞", meaning: "種類", ex: "many kinds of birds", exJa: "たくさんの種類の鳥", note: "形 親切な" },
+  { id: "0050", word: "money", phonetic: "mʌ́ni", kana: "マニィ", pos: "名詞", meaning: "お金", ex: "spend money", exJa: "お金を使う", note: "" },
+  { id: "0051", word: "job", phonetic: "dʒɑ(ː)b", kana: "ヂャ(ー)ブ", pos: "名詞", meaning: "仕事", ex: "get a new job", exJa: "新しい仕事を得る", note: "" },
+  { id: "0052", word: "place", phonetic: "pleis", kana: "プれイス", pos: "名詞", meaning: "場所", ex: "a lot of places to visit", exJa: "訪れるべきたくさんの場所", note: "" },
+  { id: "0053", word: "office", phonetic: "ɑ́(ː)fəs", kana: "ア(ー)ふィス", pos: "名詞", meaning: "事務所、会社", ex: "my father's office", exJa: "私の父の事務所［会社］", note: "post office で「郵便局」" },
+  { id: "0054", word: "science", phonetic: "sáiəns", kana: "サイエンス", pos: "名詞", meaning: "理科、科学", ex: "science homework", exJa: "理科の宿題", note: "scientist 名 科学者" },
+  { id: "0055", word: "meeting", phonetic: "míːtiŋ", kana: "ミーティング", pos: "名詞", meaning: "会合、会議", ex: "have a meeting", exJa: "会合を開く", note: "" },
+  { id: "0056", word: "concert", phonetic: "kɑ́(ː)nsərt", kana: "カーンサト", pos: "名詞", meaning: "演奏会、音楽会、コンサート", ex: "go to a piano concert", exJa: "ピアノの演奏会に行く", note: "" },
+  { id: "0057", word: "plan", phonetic: "plæn", kana: "プらン", pos: "名詞", meaning: "予定、計画", ex: "plans for tomorrow", exJa: "明日の予定", note: "動 を計画する" },
+  { id: "0058", word: "child", phonetic: "tʃaild", kana: "チャイるド", pos: "名詞", meaning: "子ども", ex: "children under six years old", exJa: "6歳未満の子どもたち", note: "= kid ⇔ adult 大人／複 children" },
+  { id: "0059", word: "vacation", phonetic: "veikéiʃ(ə)n", kana: "ヴェイケイション", pos: "名詞", meaning: "休み、休暇", ex: "the winter vacation", exJa: "冬休み", note: "" },
+  { id: "0060", word: "history", phonetic: "híst(ə)ri", kana: "ヒストリィ", pos: "名詞", meaning: "歴史", ex: "the history of American culture", exJa: "アメリカ文化の歴史", note: "" },
+  { id: "0061", word: "contest", phonetic: "kɑ́(ː)ntest", kana: "カーンテスト", pos: "名詞", meaning: "コンテスト", ex: "a speech contest", exJa: "スピーチコンテスト", note: "" },
+  { id: "0062", word: "library", phonetic: "láibreri", kana: "らイブレリィ", pos: "名詞", meaning: "図書館", ex: "go to the library", exJa: "図書館へ行く", note: "librarian 名 図書館員、司書" },
+  // --- Section 1 形容詞・副詞 ---
+  { id: "0063", word: "last", phonetic: "læst", kana: "らスト", pos: "形容詞", meaning: "この前の、最後の", ex: "last week", exJa: "先週", note: "⇔ next 次の／⇔ first 最初の／副 最後に" },
+  { id: "0064", word: "next", phonetic: "nekst", kana: "ネクスト", pos: "形容詞", meaning: "次の", ex: "next month", exJa: "来月", note: "⇔ last この前の／副 次に" },
+  { id: "0065", word: "famous", phonetic: "féiməs", kana: "ふェイマス", pos: "形容詞", meaning: "有名な", ex: "be famous for its beautiful park", exJa: "その美しい公園で有名である", note: "famous for 〜で" },
+  { id: "0066", word: "popular", phonetic: "pɑ́(ː)pjulər", kana: "パ(ー)ピュらァ", pos: "形容詞", meaning: "人気のある", ex: "be popular among children", exJa: "子どもたちの間で人気がある", note: "popular among 〜の間で" },
+  { id: "0067", word: "sure", phonetic: "ʃuər", kana: "シュア", pos: "形容詞", meaning: "確かな、確信して", ex: "Are you sure?", exJa: "確かですか。", note: "副（会話で）もちろん" },
+  { id: "0068", word: "favorite", phonetic: "féiv(ə)rət", kana: "ふェイヴ(ァ)リット", pos: "形容詞", meaning: "お気に入りの、大好きな", ex: "my favorite singer", exJa: "私のお気に入りの歌手", note: "" },
+  { id: "0069", word: "other", phonetic: "ʌ́ðər", kana: "アざァ", pos: "形容詞", meaning: "他の", ex: "in other countries", exJa: "他の国々で", note: "" },
+  { id: "0070", word: "late", phonetic: "leit", kana: "れイト", pos: "形容詞", meaning: "遅れた、遅い", ex: "Sorry, I'm late.", exJa: "遅れてごめん。", note: "⇔ early 早い／副 遅く" },
+  { id: "0071", word: "special", phonetic: "spéʃ(ə)l", kana: "スペシャる", pos: "形容詞", meaning: "特別な", ex: "today's special menu", exJa: "本日の特別メニュー", note: "" },
+  { id: "0072", word: "different", phonetic: "díf(ə)r(ə)nt", kana: "ディふ(ァ)レント", pos: "形容詞", meaning: "異なる、さまざまな、別の", ex: "different opinions", exJa: "異なる意見", note: "difference 名 違い" },
+  { id: "0073", word: "sorry", phonetic: "sɑ́(ː)ri", kana: "サ(ー)リィ", pos: "形容詞", meaning: "気の毒に思って、申し訳なく思って", ex: "be sorry to hear that", exJa: "それを聞いて気の毒に思う", note: "" },
+  { id: "0074", word: "free", phonetic: "friː", kana: "ふリー", pos: "形容詞", meaning: "無料の、ひまな", ex: "a free drink", exJa: "無料の飲み物", note: "⇔ busy 忙しい" },
+  { id: "0075", word: "busy", phonetic: "bízi", kana: "ビズィ", pos: "形容詞", meaning: "忙しい、にぎやかな", ex: "a busy day", exJa: "忙しい1日", note: "⇔ free ひまな／be busy doing で「〜するのに忙しい」" },
+  { id: "0076", word: "first", phonetic: "fəːrst", kana: "ふァ〜スト", pos: "副詞", meaning: "最初に、第1に", ex: "do my homework first", exJa: "最初に宿題をする", note: "⇔ last 最後に／形 最初の、第1の" },
+  { id: "0077", word: "often", phonetic: "ɔ́(ː)f(ə)n", kana: "オー(ふ)ン", pos: "副詞", meaning: "よく、しばしば", ex: "often go to the movies", exJa: "よく映画を見に行く", note: "" },
+  { id: "0078", word: "also", phonetic: "ɔ́ːlsou", kana: "オーるソウ", pos: "副詞", meaning: "〜も（また）", ex: "I also like cats.", exJa: "私もまた猫が好きだ。", note: "= too" },
+  { id: "0079", word: "tonight", phonetic: "tənáit", kana: "トゥナイト", pos: "副詞", meaning: "今夜（は）", ex: "call him tonight", exJa: "今夜彼に電話する", note: "名 今夜" },
+  { id: "0080", word: "usually", phonetic: "júːʒu(ə)li", kana: "ユージュ(ア)リィ", pos: "副詞", meaning: "たいてい、いつもは", ex: "I usually get up at six.", exJa: "私はたいてい6時に起きる。", note: "usual 形 いつもの、ふつうの" },
+  { id: "0081", word: "well", phonetic: "wel", kana: "ウェる", pos: "副詞", meaning: "よく、十分に、じょうずに", ex: "sleep well", exJa: "よく眠る", note: "形 元気な／間 ええと、さて／比較 better / 最上 best" },
+  { id: "0082", word: "hard", phonetic: "hɑːrd", kana: "ハード", pos: "副詞", meaning: "熱心に、激しく", ex: "study very hard", exJa: "とても熱心に勉強する", note: "形 難しい、かたい、つらい" },
+  { id: "0083", word: "just", phonetic: "dʒʌst", kana: "ヂャスト", pos: "副詞", meaning: "たった今、ちょうど、ただ", ex: "I've just had lunch.", exJa: "私はたった今昼食を食べたところだ。", note: "「たった今」の意味は現在完了の文でよく使う" },
+  { id: "0084", word: "early", phonetic: "ɔ́ːrli", kana: "アーりィ", pos: "副詞", meaning: "早く", ex: "go home early", exJa: "早く家に帰る", note: "⇔ late 遅く／形 早い、初期の" },
+  { id: "0085", word: "still", phonetic: "stil", kana: "スティる", pos: "副詞", meaning: "まだ、今でも", ex: "still have a cold", exJa: "まだ風邪をひいている", note: "" },
+  { id: "0086", word: "together", phonetic: "təgéðər", kana: "トゥゲざァ", pos: "副詞", meaning: "一緒に", ex: "play together", exJa: "一緒に遊ぶ", note: "" },
+  { id: "0087", word: "ago", phonetic: "əgóu", kana: "アゴウ", pos: "副詞", meaning: "（今から）〜前に", ex: "ten years ago", exJa: "10年前に", note: "" },
+  // --- Section 1 前置詞・接続詞・代名詞・助動詞 ---
+  { id: "0088", word: "by", phonetic: "bai", kana: "バイ", pos: "前置詞", meaning: "〜で、〜によって、〜までに、〜のそばに", ex: "by bus", exJa: "バスで", note: "" },
+  { id: "0089", word: "around", phonetic: "əráund", kana: "アラウンド", pos: "前置詞", meaning: "〜のあちこちを［に］、〜の周りを［に］", ex: "travel around Europe", exJa: "ヨーロッパのあちこちを旅行する", note: "副 あちこちに［で］、およそ〜" },
+  { id: "0090", word: "during", phonetic: "dʌ́riŋ", kana: "ドゥアリング", pos: "前置詞", meaning: "〜の間（中）", ex: "during lunch break", exJa: "昼休みの間", note: "" },
+  { id: "0091", word: "over", phonetic: "óuvər", kana: "オウヴァ", pos: "前置詞", meaning: "〜を超えて、〜より多く、〜の上に", ex: "over a hundred people", exJa: "100人を超える人々", note: "⇔ under 〜未満の、〜の下に／形 終わって" },
+  { id: "0092", word: "when", phonetic: "(h)wen", kana: "(フ)ウェン", pos: "接続詞", meaning: "…するときに", ex: "when I was ten", exJa: "私が10歳だったときに", note: "副 いつ" },
+  { id: "0093", word: "because", phonetic: "bikɔ́(ː)z", kana: "ビコ(ー)ズ", pos: "接続詞", meaning: "（なぜなら）…なので、…だから", ex: "because I was busy", exJa: "私は忙しかったので", note: "後に〈主語＋動詞〉の形で理由を続ける" },
+  { id: "0094", word: "before", phonetic: "bifɔ́ːr", kana: "ビふォー", pos: "接続詞", meaning: "…する前に", ex: "before I have dinner", exJa: "私が夕食を食べる前に", note: "⇔ after …した後で／前 〜の前に／副 以前に" },
+  { id: "0095", word: "if", phonetic: "if", kana: "イふ", pos: "接続詞", meaning: "もし…ならば", ex: "if it's sunny tomorrow", exJa: "もし明日晴れたら", note: "「もし…ならば」の意味では未来のことでも現在形で表す" },
+  { id: "0096", word: "than", phonetic: "ðæn", kana: "ざン", pos: "接続詞", meaning: "…よりも", ex: "It's colder than yesterday.", exJa: "昨日よりも寒い。", note: "形容詞・副詞の比較級の後に置いて" },
+  { id: "0097", word: "one", phonetic: "wʌn", kana: "ワン", pos: "代名詞", meaning: "もの、1つ、人", ex: "The green one, please.", exJa: "緑のものをください。", note: "直前で話題になった数えられる名詞の代わりに使う" },
+  { id: "0098", word: "all", phonetic: "ɔːl", kana: "オーる", pos: "代名詞", meaning: "すべての人、すべてのもの", ex: "all of my friends", exJa: "私の友だち全員", note: "形 すべての" },
+  { id: "0099", word: "could", phonetic: "kud", kana: "クッド", pos: "助動詞", meaning: "（can の過去形）〜できた", ex: "I couldn't meet him.", exJa: "私は彼に会えなかった。", note: "Could you 〜? ていねいな依頼も表す" },
+  { id: "0100", word: "should", phonetic: "ʃud", kana: "シュッド", pos: "助動詞", meaning: "〜すべきだ、〜したほうがよい", ex: "We should hurry.", exJa: "私たちは急ぐべきだ。", note: "" },
+  // --- Section 2 動詞 ---
+  { id: "0101", word: "forget", phonetic: "fərɡét", kana: "ふォゲット", pos: "動詞", meaning: "（を）忘れる", ex: "forget her name", exJa: "彼女の名前を忘れる", note: "⇔ remember（を）思い出す、覚えている／過去 forgot / 過分 forgotten, forgot" },
+  { id: "0102", word: "break", phonetic: "breik", kana: "ブレイク", pos: "動詞", meaning: "を割る、を壊す、を折る", ex: "break a cup", exJa: "カップを割る", note: "過去 broke / 過分 broken／broken は形容詞「折れた、壊れた」でも使う" },
+  { id: "0103", word: "learn", phonetic: "ləːrn", kana: "らーン", pos: "動詞", meaning: "（を）学ぶ、を習う", ex: "learn about foreign cultures", exJa: "外国の文化について学ぶ", note: "" },
+  { id: "0104", word: "close", phonetic: "klouz", kana: "クろウズ", pos: "動詞", meaning: "を閉める、閉まる", ex: "close the window", exJa: "窓を閉める", note: "≒ shut ⇔ open（を）開く／形 [klous] 近い" },
+  { id: "0105", word: "hold", phonetic: "hould", kana: "ホウるド", pos: "動詞", meaning: "（会など）を開く、を持つ", ex: "hold an event", exJa: "イベントを開く", note: "過去・過分 held" },
+  { id: "0106", word: "decide", phonetic: "disáid", kana: "ディサイド", pos: "動詞", meaning: "（を）決める", ex: "decide my own future", exJa: "自分自身の将来を決める", note: "" },
+  { id: "0107", word: "grow", phonetic: "grou", kana: "グロウ", pos: "動詞", meaning: "を栽培する、を育てる、育つ", ex: "grow tomatoes", exJa: "トマトを栽培する", note: "過去 grew / 過分 grown" },
+  { id: "0108", word: "try", phonetic: "trai", kana: "トゥライ", pos: "動詞", meaning: "（を）試す、（を）試みる、努力する", ex: "try a new restaurant", exJa: "新しいレストランを試してみる", note: "to do 〜しようと" },
+  { id: "0109", word: "happen", phonetic: "hǽp(ə)n", kana: "ハプン", pos: "動詞", meaning: "起こる", ex: "What happened to the boy?", exJa: "その男の子に何が起こったのか。", note: "" },
+  { id: "0110", word: "lose", phonetic: "luːz", kana: "るーズ", pos: "動詞", meaning: "をなくす、を失う、（に）負ける", ex: "lose my wallet", exJa: "財布をなくす", note: "⇔ win（に）勝つ／過去・過分 lost" },
+  { id: "0111", word: "arrive", phonetic: "əráiv", kana: "アライヴ", pos: "動詞", meaning: "到着する", ex: "arrive early", exJa: "早く到着する", note: "" },
+  { id: "0112", word: "send", phonetic: "send", kana: "センド", pos: "動詞", meaning: "を送る", ex: "send a letter", exJa: "手紙を送る", note: "過去・過分 sent" },
+  { id: "0113", word: "borrow", phonetic: "bɔ́(ː)rou", kana: "ボーロウ", pos: "動詞", meaning: "を借りる", ex: "borrow a book from the library", exJa: "図書館から本を借りる", note: "⇔ lend を貸す" },
+  { id: "0114", word: "build", phonetic: "bild", kana: "ビるド", pos: "動詞", meaning: "を建てる、を造る", ex: "build a house", exJa: "家を建てる", note: "過去・過分 built" },
+  { id: "0115", word: "draw", phonetic: "drɔː", kana: "ドゥロー", pos: "動詞", meaning: "（絵・図）を描く、（線）を引く", ex: "draw a picture with a pen", exJa: "ペンで絵を描く", note: "過去 drew / 過分 drawn／drawing 名 線画、スケッチ、図面" },
+  { id: "0116", word: "hear", phonetic: "hiər", kana: "ヒア", pos: "動詞", meaning: "を聞いて知る［耳にする］、が聞こえる", ex: "hear the news", exJa: "そのニュースを聞いて知る", note: "過去・過分 heard" },
+  { id: "0117", word: "carry", phonetic: "kǽri", kana: "キャリィ", pos: "動詞", meaning: "を運ぶ、を持ち歩く", ex: "carry the boxes into the house", exJa: "箱を家の中へ運ぶ", note: "" },
+  { id: "0118", word: "check", phonetic: "tʃek", kana: "チェック", pos: "動詞", meaning: "を調べる", ex: "check the website", exJa: "ウェブサイトを調べる", note: "" },
+  { id: "0119", word: "pay", phonetic: "pei", kana: "ペイ", pos: "動詞", meaning: "（を）支払う", ex: "pay fifty dollars", exJa: "50ドルを支払う", note: "過去・過分 paid" },
+  { id: "0120", word: "marry", phonetic: "mǽri", kana: "マリィ", pos: "動詞", meaning: "（と）結婚する", ex: "marry him", exJa: "彼と結婚する", note: "" },
+  { id: "0121", word: "miss", phonetic: "mis", kana: "ミス", pos: "動詞", meaning: "に乗り遅れる、をし損なう、がいなくてさびしく思う", ex: "miss the last train", exJa: "最終電車に乗り遅れる", note: "⇔ catch に間に合う" },
+  { id: "0122", word: "remember", phonetic: "rimémbər", kana: "リメンバァ", pos: "動詞", meaning: "（を）思い出す、（を）覚えている", ex: "remember his name", exJa: "彼の名前を思い出す", note: "⇔ forget（を）忘れる" },
+  { id: "0123", word: "turn", phonetic: "təːrn", kana: "ターン", pos: "動詞", meaning: "（を）曲がる、を回す、回る", ex: "turn to the right", exJa: "右に曲がる", note: "名 順番、番" },
+  // --- Section 2 名詞 ---
+  { id: "0124", word: "beach", phonetic: "biːtʃ", kana: "ビーチ", pos: "名詞", meaning: "海辺、浜辺、砂浜", ex: "go to the beach", exJa: "海辺へ行く", note: "" },
+  { id: "0125", word: "fun", phonetic: "fʌn", kana: "ふァン", pos: "名詞", meaning: "楽しみ", ex: "have a lot of fun", exJa: "大いに楽しむ", note: "fan「ファン」と混同しないように" },
+  { id: "0126", word: "idea", phonetic: "aidí(ː)ə", kana: "アイディー(ィ)ア", pos: "名詞", meaning: "考え、アイデア", ex: "a good idea", exJa: "いい考え", note: "アクセント注意" },
+  { id: "0127", word: "present", phonetic: "préz(ə)nt", kana: "プレズント", pos: "名詞", meaning: "プレゼント", ex: "a birthday present", exJa: "誕生日プレゼント", note: "≒ gift／gift は改まった贈り物に使う" },
+  { id: "0128", word: "company", phonetic: "kʌ́mp(ə)ni", kana: "カンプ(ァ)ニィ", pos: "名詞", meaning: "会社", ex: "a computer company", exJa: "コンピューター会社", note: "" },
+  { id: "0129", word: "event", phonetic: "ivént", kana: "イヴェント", pos: "名詞", meaning: "行事、イベント", ex: "a school event", exJa: "学校行事", note: "アクセント注意" },
+  { id: "0130", word: "bike", phonetic: "baik", kana: "バイク", pos: "名詞", meaning: "自転車", ex: "ride a bike", exJa: "自転車に乗る", note: "= bicycle" },
+  { id: "0131", word: "store", phonetic: "stɔːr", kana: "ストー", pos: "名詞", meaning: "店", ex: "a toy store", exJa: "おもちゃ屋、玩具店", note: "= shop" },
+  { id: "0132", word: "street", phonetic: "striːt", kana: "ストゥリート", pos: "名詞", meaning: "通り", ex: "cross the street", exJa: "通りを渡る", note: "" },
+  { id: "0133", word: "thing", phonetic: "θiŋ", kana: "すィング", pos: "名詞", meaning: "もの、こと", ex: "move the things on my desk", exJa: "私の机の上にあるものを動かす", note: "" },
+  { id: "0134", word: "glasses", phonetic: "glǽsəz", kana: "グらスィズ", pos: "名詞", meaning: "めがね", ex: "wear glasses", exJa: "めがねをかけている", note: "" },
+  { id: "0135", word: "a.m.", phonetic: "èiém", kana: "エイエム", pos: "名詞", meaning: "午前", ex: "at 9 a.m.", exJa: "午前9時に", note: "⇔ p.m. 午後" },
+  { id: "0136", word: "computer", phonetic: "kəmpjúːtər", kana: "コンピュータァ", pos: "名詞", meaning: "コンピューター", ex: "use a computer", exJa: "コンピューターを使う", note: "" },
+  { id: "0137", word: "country", phonetic: "kʌ́ntri", kana: "カントゥリィ", pos: "名詞", meaning: "国、（the 〜）いなか", ex: "visit many countries", exJa: "たくさんの国を訪れる", note: "発音注意" },
+  { id: "0138", word: "p.m.", phonetic: "pìém", kana: "ピーエム", pos: "名詞", meaning: "午後", ex: "at 2 p.m.", exJa: "午後2時に", note: "⇔ a.m. 午前" },
+  { id: "0139", word: "problem", phonetic: "prɑ́(ː)bləm", kana: "プラ(ー)ブれム", pos: "名詞", meaning: "問題", ex: "have a problem with my grade", exJa: "私の成績に問題がある", note: "" },
+  { id: "0140", word: "pumpkin", phonetic: "pʌ́m(p)kin", kana: "パン(プ)キン", pos: "名詞", meaning: "カボチャ", ex: "a pumpkin pie", exJa: "カボチャのパイ", note: "" },
+  { id: "0141", word: "zoo", phonetic: "zuː", kana: "ズー", pos: "名詞", meaning: "動物園", ex: "see animals at the zoo", exJa: "動物園で動物を見る", note: "" },
+  { id: "0142", word: "floor", phonetic: "flɔːr", kana: "ふろー", pos: "名詞", meaning: "（建物の）階、床", ex: "on the fifth floor", exJa: "5階に", note: "" },
+  { id: "0143", word: "museum", phonetic: "mju(ː)zí(ː)əm", kana: "ミュ(ー)ズィ(ー)アム", pos: "名詞", meaning: "博物館、美術館", ex: "an art museum", exJa: "美術館", note: "アクセント注意" },
+  { id: "0144", word: "way", phonetic: "wei", kana: "ウェイ", pos: "名詞", meaning: "方法、道、方向", ex: "a good way to learn English", exJa: "英語を学ぶのによい方法", note: "" },
+  { id: "0145", word: "band", phonetic: "bænd", kana: "バンド", pos: "名詞", meaning: "（音楽の）バンド", ex: "play the guitar in a band", exJa: "バンドでギターを弾く", note: "" },
+  { id: "0146", word: "clothes", phonetic: "klouz", kana: "クろウズ", pos: "名詞", meaning: "衣服", ex: "change clothes", exJa: "服を着替える", note: "発音注意。close と発音に注意" },
+  { id: "0147", word: "speech", phonetic: "spiːtʃ", kana: "スピーチ", pos: "名詞", meaning: "スピーチ、演説", ex: "give a speech", exJa: "スピーチをする", note: "speak 動（を）話す" },
+  { id: "0148", word: "weather", phonetic: "wéðər", kana: "ウェざァ", pos: "名詞", meaning: "天気、天候", ex: "bad weather", exJa: "悪い天気、悪天候", note: "" },
+  { id: "0149", word: "supermarket", phonetic: "súːpərmàːrkət", kana: "スーパマーケット", pos: "名詞", meaning: "スーパーマーケット", ex: "go shopping at a supermarket", exJa: "スーパーマーケットへ買い物に行く", note: "" },
+  { id: "0150", word: "uncle", phonetic: "ʌ́ŋkl", kana: "アンクる", pos: "名詞", meaning: "おじ", ex: "an uncle who lives in London", exJa: "ロンドンに住んでいるおじ", note: "⇔ aunt おば" },
+  { id: "0151", word: "newspaper", phonetic: "núːzpèipər", kana: "ヌーズペイパァ", pos: "名詞", meaning: "新聞", ex: "read a newspaper", exJa: "新聞を読む", note: "単に paper とも言う" },
+  { id: "0152", word: "photo", phonetic: "fóutou", kana: "ふォウトウ", pos: "名詞", meaning: "写真", ex: "take a photo", exJa: "写真を撮る", note: "" },
+  { id: "0153", word: "star", phonetic: "stɑːr", kana: "スター", pos: "名詞", meaning: "星、（映画・スポーツなどの）スター", ex: "look at the stars", exJa: "星を見る", note: "star は「恒星」で、「惑星」は planet" },
+  { id: "0154", word: "grandparent", phonetic: "grǽn(d)pè(ə)r(ə)nt", kana: "グラン(ド)ペ(ア)レント", pos: "名詞", meaning: "祖父、祖母、（〜s）祖父母［祖父たち、祖母たち］", ex: "visit my grandparents", exJa: "祖父母を訪ねる", note: "" },
+  { id: "0155", word: "holiday", phonetic: "hɑ́(ː)lədei", kana: "ハ(ー)りデイ", pos: "名詞", meaning: "祝日、休日", ex: "on a holiday", exJa: "祝日に", note: "" },
+  { id: "0156", word: "hospital", phonetic: "hɑ́(ː)spitl", kana: "ハ(ー)スピトゥる", pos: "名詞", meaning: "病院", ex: "go to the hospital", exJa: "病院へ行く", note: "" },
+  { id: "0157", word: "pie", phonetic: "pai", kana: "パイ", pos: "名詞", meaning: "パイ", ex: "an apple pie", exJa: "アップルパイ", note: "" },
+  { id: "0158", word: "plane", phonetic: "plein", kana: "プれイン", pos: "名詞", meaning: "飛行機", ex: "travel by plane", exJa: "飛行機で旅行する", note: "= airplane／airplane の略" },
+  { id: "0159", word: "poster", phonetic: "póustər", kana: "ポウスタァ", pos: "名詞", meaning: "ポスター", ex: "put a poster on the wall", exJa: "ポスターを壁にはる", note: "" },
+  { id: "0160", word: "prize", phonetic: "praiz", kana: "プライズ", pos: "名詞", meaning: "賞、賞品", ex: "win a prize", exJa: "賞を取る", note: "= award" },
+  { id: "0161", word: "report", phonetic: "ripɔ́ːrt", kana: "リポート", pos: "名詞", meaning: "報告（書）、レポート", ex: "write a report", exJa: "報告書を書く", note: "動（を）報告する／reporter 名 記者、通信員／発音は「レポート」ではなく「リポート」" },
+  { id: "0162", word: "sir", phonetic: "səːr", kana: "サ〜", pos: "名詞", meaning: "（男性に対して）お客さま、先生", ex: "Certainly, sir.", exJa: "承知しました、お客さま。", note: "⇔ ma'am（女性に対して）／尊敬をこめた呼びかけに使う" },
+  { id: "0163", word: "stop", phonetic: "stɑ(ː)p", kana: "スタ(ー)ップ", pos: "名詞", meaning: "（バスなどの）停留所、止まること", ex: "the next stop", exJa: "次の停留所", note: "動 を止める、止まる" },
+  { id: "0164", word: "dish", phonetic: "diʃ", kana: "ディッシ", pos: "名詞", meaning: "皿、料理", ex: "wash the dishes", exJa: "皿を洗う", note: "" },
+  { id: "0165", word: "doctor", phonetic: "dɑ́(ː)ktər", kana: "ダ(ー)クタァ", pos: "名詞", meaning: "医者、医師、博士", ex: "go to the doctor", exJa: "医者に診てもらいに行く", note: "「看護師」は nurse" },
+  { id: "0166", word: "e-mail", phonetic: "íːmeil", kana: "イーメイる", pos: "名詞", meaning: "Eメール", ex: "write an e-mail", exJa: "Eメールを書く", note: "動（人）に Eメールを送る" },
+  { id: "0167", word: "gym", phonetic: "dʒim", kana: "ヂム", pos: "名詞", meaning: "体育館", ex: "play basketball in the gym", exJa: "体育館でバスケットボールをする", note: "" },
+  { id: "0168", word: "sandwich", phonetic: "sǽn(d)witʃ", kana: "サン(ド)ウィッチ", pos: "名詞", meaning: "サンドイッチ", ex: "an egg sandwich", exJa: "卵サンドイッチ", note: "" },
+  // --- Section 2 形容詞 ---
+  { id: "0169", word: "right", phonetic: "rait", kana: "ライト", pos: "形容詞", meaning: "右の、正しい", ex: "in his right hand", exJa: "彼の右手に", note: "⇔ left 左の／⇔ wrong 間違った／名 右／副 右に、ちょうど" },
+  { id: "0170", word: "most", phonetic: "moust", kana: "モウスト", pos: "形容詞", meaning: "大部分の、最も多くの", ex: "most students", exJa: "大部分の生徒", note: "many, much の最上級で通例 the 〜／副（much の最上級）最も" },
+  { id: "0171", word: "better", phonetic: "bétər", kana: "ベタァ", pos: "形容詞", meaning: "よりよい", ex: "a better grade", exJa: "よりよい成績", note: "good, well の比較級／副（well の比較級）よりよく、よりじょうずに" },
+  { id: "0172", word: "little", phonetic: "lítl", kana: "りトゥる", pos: "形容詞", meaning: "（a 〜）少しの", ex: "a little water", exJa: "少しの水", note: "" },
+  { id: "0173", word: "delicious", phonetic: "dilíʃəs", kana: "ディりシャス", pos: "形容詞", meaning: "とてもおいしい", ex: "look delicious", exJa: "とてもおいしそうに見える", note: "アクセント注意" },
+  { id: "0174", word: "ready", phonetic: "rédi", kana: "レディ", pos: "形容詞", meaning: "用意ができて", ex: "Dinner is ready!", exJa: "夕食の用意ができたよ！", note: "発音注意" },
+  { id: "0175", word: "sick", phonetic: "sik", kana: "スィック", pos: "形容詞", meaning: "病気の、気分の悪い", ex: "get sick", exJa: "病気にかかる", note: "" },
+  { id: "0176", word: "expensive", phonetic: "ikspénsiv", kana: "イクスペンスィヴ", pos: "形容詞", meaning: "高価な", ex: "an expensive car", exJa: "高価な車", note: "⇔ cheap 安い" },
+  { id: "0177", word: "best", phonetic: "best", kana: "ベスト", pos: "形容詞", meaning: "最もよい、最もじょうずな", ex: "the best way", exJa: "最もよい方法", note: "good, well の最上級／副（well の最上級）最もよく、最もじょうずに" },
+  { id: "0178", word: "difficult", phonetic: "dífik(ə)lt", kana: "ディふィクるト", pos: "形容詞", meaning: "難しい", ex: "a difficult question", exJa: "難しい質問", note: "≒ hard ⇔ easy 簡単な／difficulty 名 難しさ、困難" },
+  { id: "0179", word: "interesting", phonetic: "ínt(ə)rəstiŋ", kana: "インタレスティング", pos: "形容詞", meaning: "興味深い、おもしろい", ex: "an interesting story", exJa: "興味深い話", note: "⇔ boring 退屈な／アクセント注意" },
+  { id: "0180", word: "another", phonetic: "ənʌ́ðər", kana: "アナざァ", pos: "形容詞", meaning: "もう1つ［1人］の、別の", ex: "another cup of tea", exJa: "もう1杯の紅茶", note: "後には数えられる名詞の単数形がくる／an + other（他の）" },
+  { id: "0181", word: "beautiful", phonetic: "bjúːtəf(ə)l", kana: "ビューティふる", pos: "形容詞", meaning: "美しい、きれいな", ex: "beautiful flowers", exJa: "美しい花々", note: "" },
+  { id: "0182", word: "enough", phonetic: "inʌ́f", kana: "イナふ", pos: "形容詞", meaning: "十分な", ex: "have enough money", exJa: "十分なお金がある", note: "副 十分に／発音注意" },
+  { id: "0183", word: "French", phonetic: "frentʃ", kana: "ふレンチ", pos: "形容詞", meaning: "フランスの、フランス人［語］の", ex: "a French student", exJa: "フランス人の生徒", note: "名 フランス語" },
+  { id: "0184", word: "Italian", phonetic: "itǽljən", kana: "イタりャン", pos: "形容詞", meaning: "イタリアの、イタリア人［語］の", ex: "an Italian restaurant", exJa: "イタリア料理店", note: "名 イタリア人［語］" },
+  { id: "0185", word: "cheap", phonetic: "tʃiːp", kana: "チープ", pos: "形容詞", meaning: "安い、安っぽい", ex: "a cheap ticket", exJa: "安いチケット", note: "⇔ expensive 高価な／cheaply 副 安く" },
+  { id: "0186", word: "Chinese", phonetic: "tʃàiníːz", kana: "チャイニーズ", pos: "形容詞", meaning: "中国の、中国人［語］の", ex: "Chinese food", exJa: "中国［中華］料理", note: "名 中国人［語］" },
+  { id: "0187", word: "important", phonetic: "impɔ́ːrt(ə)nt", kana: "インポータント", pos: "形容詞", meaning: "重要な", ex: "an important notice", exJa: "重要なお知らせ", note: "importance 名 重要性" },
+  // --- Section 2 副詞・前置詞・代名詞・助動詞 ---
+  { id: "0188", word: "ever", phonetic: "évər", kana: "エヴァ", pos: "副詞", meaning: "（疑問文で）今までに", ex: "Have you ever played tennis?", exJa: "今までにテニスをしたことがありますか。", note: "現在完了の疑問文でよく使う" },
+  { id: "0189", word: "outside", phonetic: "àutsáid", kana: "アウトサイド", pos: "副詞", meaning: "外（側）で［に、へ］", ex: "play outside", exJa: "外で遊ぶ", note: "前 〜の外（側）で［に］／名 外（側）" },
+  { id: "0190", word: "never", phonetic: "névər", kana: "ネヴァ", pos: "副詞", meaning: "一度も〜ない、決して〜ない", ex: "I've never seen it.", exJa: "私は一度もそれを見たことがない。", note: "「一度も〜ない」の意味では現在完了の文でよく使う" },
+  { id: "0191", word: "again", phonetic: "əgén", kana: "アゲン", pos: "副詞", meaning: "また、ふたたび", ex: "try again", exJa: "またやってみる", note: "" },
+  { id: "0192", word: "later", phonetic: "léitər", kana: "れイタァ", pos: "副詞", meaning: "後で", ex: "call back later", exJa: "後で電話をかけ直す", note: "late の比較級の1つ" },
+  { id: "0193", word: "yet", phonetic: "jet", kana: "イェット", pos: "副詞", meaning: "（否定文で）まだ（〜ない）、（疑問文で）もう", ex: "I haven't started reading yet.", exJa: "私はまだ読み始めていない。", note: "" },
+  { id: "0194", word: "each", phonetic: "iːtʃ", kana: "イーチ", pos: "副詞", meaning: "1個［1人］につき", ex: "five dollars each", exJa: "1個につき5ドル", note: "形 それぞれの／代 それぞれ" },
+  { id: "0195", word: "once", phonetic: "wʌns", kana: "ワンス", pos: "副詞", meaning: "1度、かつて、以前", ex: "I've been here once.", exJa: "私はここに1度来たことがある。", note: "" },
+  { id: "0196", word: "already", phonetic: "ɔːlrédi", kana: "オーるレディ", pos: "副詞", meaning: "（肯定文で）すでに、もう", ex: "She has already finished it.", exJa: "彼女はすでにそれを終えた。", note: "" },
+  { id: "0197", word: "until", phonetic: "əntíl", kana: "アンティる", pos: "前置詞", meaning: "〜まで", ex: "until eight o'clock", exJa: "8時まで", note: "接 …するときまで" },
+  { id: "0198", word: "something", phonetic: "sʌ́mθiŋ", kana: "サムすィング", pos: "代名詞", meaning: "何か、あるもの", ex: "eat something", exJa: "何か食べる", note: "" },
+  { id: "0199", word: "anything", phonetic: "éniθiŋ", kana: "エニすィング", pos: "代名詞", meaning: "（疑問文で）何か、（否定文で）何も（〜ない）", ex: "Are you planning anything special?", exJa: "何か特別なことを予定しているか。", note: "" },
+  { id: "0200", word: "must", phonetic: "mʌst", kana: "マスト", pos: "助動詞", meaning: "〜しなければならない", ex: "I must go to the dentist.", exJa: "私は歯医者に行かなければならない。", note: "「〜しなければならなかった」は had to do を使う" },
+];
+
+const POS_LIST = ["すべて", "動詞", "名詞", "形容詞", "副詞", "前置詞", "接続詞", "代名詞", "助動詞"];
+const SECTIONS = [
+  { key: "all", label: "全部 (200語)", range: [1, 200] },
+  { key: "s1", label: "Section 1 (0001–0100)", range: [1, 100] },
+  { key: "s2", label: "Section 2 (0101–0200)", range: [101, 200] },
+];
+
+// ===== 学習記録は端末(localStorage)に保存 =====
+const STORAGE_KEY = "eiken3_vocab_progress_v1";
+function loadProgress() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function App() {
+  const [screen, setScreen] = useState("home"); // home, study, quizSetup, quiz, quizResult
+  const [progress, setProgress] = useState(loadProgress); // id -> "learning" | "known"
+  const [sectionKey, setSectionKey] = useState("all");
+  const [posFilter, setPosFilter] = useState("すべて");
+  const [quizResult, setQuizResultState] = useState(null);
+  const [quizPool, setQuizPool] = useState([]);
+  const [quizMode, setQuizMode] = useState("e2j"); // e2j: 英→日, j2e: 日→英
+  const [quizLen, setQuizLen] = useState(10);
+
+  // progress が変わるたびに端末に保存
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    } catch (e) {}
+  }, [progress]);
+
+  // ----- 対象単語の絞り込み -----
+  const filteredWords = useMemo(() => {
+    const sec = SECTIONS.find((s) => s.key === sectionKey);
+    return WORDS.filter((w) => {
+      const num = parseInt(w.id, 10);
+      const inSec = num >= sec.range[0] && num <= sec.range[1];
+      const inPos = posFilter === "すべて" || w.pos === posFilter;
+      return inSec && inPos;
+    });
+  }, [sectionKey, posFilter]);
+
+  const stats = useMemo(() => {
+    let known = 0, learning = 0;
+    WORDS.forEach((w) => {
+      if (progress[w.id] === "known") known++;
+      else if (progress[w.id] === "learning") learning++;
+    });
+    return { known, learning, total: WORDS.length };
+  }, [progress]);
+
+  const setWordStatus = (id, status) =>
+    setProgress((p) => ({ ...p, [id]: status }));
+
+  return (
+    <div style={styles.app}>
+      <style>{globalCss}</style>
+      <Header stats={stats} onHome={() => setScreen("home")} screen={screen} />
+
+      <main style={styles.main}>
+        {screen === "home" && (
+          <Home
+            stats={stats}
+            onStudy={() => setScreen("study")}
+            onQuiz={() => setScreen("quizSetup")}
+            sectionKey={sectionKey}
+            setSectionKey={setSectionKey}
+            posFilter={posFilter}
+            setPosFilter={setPosFilter}
+            count={filteredWords.length}
+            onReset={() => {
+              if (confirm("学習の進み具合をすべてリセットします。よろしいですか？")) setProgress({});
+            }}
+          />
+        )}
+        {screen === "study" && (
+          <Study
+            words={filteredWords}
+            progress={progress}
+            setWordStatus={setWordStatus}
+            onBack={() => setScreen("home")}
+          />
+        )}
+        {screen === "quizSetup" && (
+          <QuizSetup
+            count={filteredWords.length}
+            quizMode={quizMode}
+            setQuizMode={setQuizMode}
+            quizLen={quizLen}
+            setQuizLen={setQuizLen}
+            onStart={() => {
+              const pool = buildQuiz(filteredWords, quizLen, quizMode);
+              setQuizPool(pool);
+              setScreen("quiz");
+            }}
+            onBack={() => setScreen("home")}
+          />
+        )}
+        {screen === "quiz" && (
+          <Quiz
+            pool={quizPool}
+            mode={quizMode}
+            setWordStatus={setWordStatus}
+            onFinish={(r) => {
+              setQuizResultState(r);
+              setScreen("quizResult");
+            }}
+            onBack={() => setScreen("home")}
+          />
+        )}
+        {screen === "quizResult" && (
+          <QuizResult
+            result={quizResult}
+            onRetry={() => {
+              const pool = buildQuiz(filteredWords, quizLen, quizMode);
+              setQuizPool(pool);
+              setScreen("quiz");
+            }}
+            onReviewWrong={() => {
+              const wrongIds = new Set(quizResult.wrong.map((w) => w.id));
+              const pool = buildQuiz(
+                WORDS.filter((w) => wrongIds.has(w.id)),
+                quizResult.wrong.length,
+                quizMode
+              );
+              setQuizPool(pool);
+              setScreen("quiz");
+            }}
+            onHome={() => setScreen("home")}
+          />
+        )}
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+// ===== クイズ生成 =====
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuiz(words, len, mode) {
+  const picked = shuffle(words).slice(0, Math.min(len, words.length));
+  return picked.map((w) => {
+    // 同じ品詞を優先してダミーを選ぶ
+    const samePos = WORDS.filter((x) => x.pos === w.pos && x.id !== w.id);
+    const others = WORDS.filter((x) => x.id !== w.id);
+    const distractPool = samePos.length >= 3 ? samePos : others;
+    const distractors = shuffle(distractPool).slice(0, 3);
+    const options = shuffle([w, ...distractors]).map((o) => ({
+      id: o.id,
+      label: mode === "e2j" ? o.meaning : o.word,
+    }));
+    return {
+      id: w.id,
+      prompt: mode === "e2j" ? w.word : w.meaning,
+      sub: mode === "e2j" ? `[${w.phonetic}] ${w.kana}` : w.pos,
+      answerId: w.id,
+      options,
+      word: w,
+    };
+  });
+}
+
+// ============================================================
+//  サブコンポーネント
+// ============================================================
+
+function Header({ stats, onHome, screen }) {
+  const pct = Math.round((stats.known / stats.total) * 100);
+  return (
+    <header style={styles.header}>
+      <div style={styles.headerInner}>
+        <button onClick={onHome} style={styles.logoBtn} aria-label="ホームへ">
+          <span style={styles.logoMark}>英</span>
+          <span style={styles.logoText}>
+            英検3級 単語マスター
+            <span style={styles.logoSub}>中2向け・全200語</span>
+          </span>
+        </button>
+        <div style={styles.headerStat}>
+          <div style={styles.headerStatNum}>{stats.known}<span style={styles.slash}>/{stats.total}</span></div>
+          <div style={styles.headerBar}><div style={{ ...styles.headerBarFill, width: pct + "%" }} /></div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Home({ stats, onStudy, onQuiz, sectionKey, setSectionKey, posFilter, setPosFilter, count, onReset }) {
+  const pct = Math.round((stats.known / stats.total) * 100);
+  return (
+    <div className="fade-in">
+      {/* ヒーロー */}
+      <section style={styles.hero}>
+        <div style={styles.heroRing}>
+          <svg viewBox="0 0 120 120" style={{ width: 132, height: 132 }}>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="10" />
+            <circle
+              cx="60" cy="60" r="52" fill="none" stroke="#fff" strokeWidth="10"
+              strokeLinecap="round" strokeDasharray={2 * Math.PI * 52}
+              strokeDashoffset={2 * Math.PI * 52 * (1 - pct / 100)}
+              transform="rotate(-90 60 60)" style={{ transition: "stroke-dashoffset .7s ease" }}
+            />
+          </svg>
+          <div style={styles.heroRingText}>
+            <div style={styles.heroPct}>{pct}<span style={{ fontSize: 18 }}>%</span></div>
+            <div style={styles.heroPctLabel}>おぼえた</div>
+          </div>
+        </div>
+        <div style={styles.heroInfo}>
+          <h1 style={styles.heroTitle}>今日も単語を{"\n"}マスターしよう！</h1>
+          <div style={styles.heroChips}>
+            <span style={styles.chipKnown}>✓ おぼえた {stats.known}</span>
+            <span style={styles.chipLearn}>学習中 {stats.learning}</span>
+            <span style={styles.chipRest}>未学習 {stats.total - stats.known - stats.learning}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* 範囲設定 */}
+      <section style={styles.card}>
+        <h2 style={styles.cardTitle}>📚 学習する範囲をえらぶ</h2>
+        <div style={styles.segLabel}>セクション</div>
+        <div style={styles.segGroup}>
+          {SECTIONS.map((s) => (
+            <button key={s.key}
+              onClick={() => setSectionKey(s.key)}
+              style={sectionKey === s.key ? styles.segOn : styles.segOff}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <div style={{ ...styles.segLabel, marginTop: 18 }}>品詞でしぼる</div>
+        <div style={styles.segWrap}>
+          {POS_LIST.map((p) => (
+            <button key={p}
+              onClick={() => setPosFilter(p)}
+              style={posFilter === p ? styles.pillOn : styles.pillOff}>
+              {p}
+            </button>
+          ))}
+        </div>
+        <div style={styles.countNote}>対象の単語：<b style={{ color: "#e85d2f" }}>{count}語</b></div>
+      </section>
+
+      {/* アクション */}
+      <section style={styles.actionGrid}>
+        <button onClick={onStudy} style={{ ...styles.bigAction, background: "linear-gradient(135deg,#ff8a5c,#e85d2f)" }} disabled={count === 0}>
+          <span style={styles.bigActionIcon}>🃏</span>
+          <span style={styles.bigActionTitle}>覚える（カード）</span>
+          <span style={styles.bigActionDesc}>意味・発音・例文をチェック</span>
+        </button>
+        <button onClick={onQuiz} style={{ ...styles.bigAction, background: "linear-gradient(135deg,#3aa9a0,#1f7d76)" }} disabled={count === 0}>
+          <span style={styles.bigActionIcon}>📝</span>
+          <span style={styles.bigActionTitle}>確認テスト</span>
+          <span style={styles.bigActionDesc}>4択クイズで力だめし</span>
+        </button>
+      </section>
+
+      <button onClick={onReset} style={styles.resetBtn}>進み具合をリセット</button>
+    </div>
+  );
+}
+
+// ----- カード学習（フリップ式） -----
+function Study({ words, progress, setWordStatus, onBack }) {
+  const [i, setI] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [order] = useState(() => shuffle(words));
+  const w = order[i];
+
+  if (!w) return null;
+  const status = progress[w.id];
+
+  const go = (dir) => {
+    setFlipped(false);
+    setTimeout(() => {
+      setI((v) => {
+        const n = v + dir;
+        if (n < 0) return 0;
+        if (n >= order.length) return order.length - 1;
+        return n;
+      });
+    }, 120);
+  };
+
+  const mark = (st) => {
+    setWordStatus(w.id, st);
+    if (i < order.length - 1) go(1);
+  };
+
+  const learnedCount = order.filter((x) => progress[x.id] === "known").length;
+
+  return (
+    <div className="fade-in">
+      <TopBar onBack={onBack} title="覚えるカード" />
+      <div style={styles.progRow}>
+        <span style={styles.progText}>{i + 1} / {order.length}</span>
+        <div style={styles.progBar}><div style={{ ...styles.progBarFill, width: ((i + 1) / order.length) * 100 + "%" }} /></div>
+        <span style={styles.progText}>✓{learnedCount}</span>
+      </div>
+
+      <div style={styles.cardScene} onClick={() => setFlipped((f) => !f)}>
+        <div style={{ ...styles.flipCard, transform: flipped ? "rotateY(180deg)" : "none" }}>
+          {/* 表：英語 */}
+          <div style={{ ...styles.faceFront }}>
+            <span style={styles.posTag}>{w.pos}</span>
+            <div style={styles.cardWord}>{w.word}</div>
+            <div style={styles.cardPhon}>[{w.phonetic}]</div>
+            <div style={styles.cardKana}>{w.kana}</div>
+            {status && <span style={status === "known" ? styles.badgeKnown : styles.badgeLearn}>{status === "known" ? "✓ おぼえた" : "学習中"}</span>}
+            <div style={styles.tapHint}>タップで意味を見る 👆</div>
+          </div>
+          {/* 裏：意味 */}
+          <div style={{ ...styles.faceBack }}>
+            <div style={styles.backMeaning}>{w.meaning}</div>
+            <div style={styles.backEx}>
+              <div style={styles.backExEn}>▶ {w.ex}</div>
+              <div style={styles.backExJa}>{w.exJa}</div>
+            </div>
+            {w.note && <div style={styles.backNote}>💡 {w.note}</div>}
+            <div style={styles.tapHint}>タップで英語にもどる 👆</div>
+          </div>
+        </div>
+      </div>
+
+      <div style={styles.studyBtnRow}>
+        <button onClick={() => mark("learning")} style={styles.btnLearn}>🔁 もう一回</button>
+        <button onClick={() => mark("known")} style={styles.btnKnown}>✓ おぼえた！</button>
+      </div>
+      <div style={styles.navRow}>
+        <button onClick={() => go(-1)} style={styles.navBtn} disabled={i === 0}>← 前</button>
+        <button onClick={() => go(1)} style={styles.navBtn} disabled={i === order.length - 1}>次 →</button>
+      </div>
+    </div>
+  );
+}
+
+// ----- テスト設定 -----
+function QuizSetup({ count, quizMode, setQuizMode, quizLen, setQuizLen, onStart, onBack }) {
+  const lengths = [10, 20, 30, Math.min(count, 50)];
+  const uniqLengths = [...new Set(lengths.filter((l) => l <= count && l > 0))];
+  return (
+    <div className="fade-in">
+      <TopBar onBack={onBack} title="確認テストの設定" />
+      <section style={styles.card}>
+        <h2 style={styles.cardTitle}>出題の形式</h2>
+        <div style={styles.segGroup}>
+          <button onClick={() => setQuizMode("e2j")} style={quizMode === "e2j" ? styles.segOn : styles.segOff}>英語 → 意味</button>
+          <button onClick={() => setQuizMode("j2e")} style={quizMode === "j2e" ? styles.segOn : styles.segOff}>意味 → 英語</button>
+        </div>
+        <h2 style={{ ...styles.cardTitle, marginTop: 22 }}>問題数（対象 {count}語）</h2>
+        <div style={styles.segWrap}>
+          {uniqLengths.map((l) => (
+            <button key={l} onClick={() => setQuizLen(l)} style={quizLen === l ? styles.pillOn : styles.pillOff}>{l}問</button>
+          ))}
+        </div>
+      </section>
+      <button onClick={onStart} style={styles.startBtn} disabled={count === 0}>テストをはじめる →</button>
+    </div>
+  );
+}
+
+// ----- テスト本体 -----
+function Quiz({ pool, mode, setWordStatus, onFinish, onBack }) {
+  const [i, setI] = useState(0);
+  const [picked, setPicked] = useState(null);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [wrong, setWrong] = useState([]);
+
+  const q = pool[i];
+  if (!q) return null;
+
+  const choose = (optId) => {
+    if (picked) return;
+    setPicked(optId);
+    const isCorrect = optId === q.answerId;
+    if (isCorrect) {
+      setCorrectCount((c) => c + 1);
+      setWordStatus(q.word.id, "known");
+    } else {
+      setWrong((arr) => [...arr, q.word]);
+      setWordStatus(q.word.id, "learning");
+    }
+  };
+
+  const advance = () => {
+    if (i < pool.length - 1) {
+      setI(i + 1);
+      setPicked(null);
+    } else {
+      onFinish({ total: pool.length, correct: correctCount, wrong });
+    }
+  };
+
+  return (
+    <div className="fade-in">
+      <TopBar onBack={onBack} title={`テスト ${i + 1}/${pool.length}`} />
+      <div style={styles.progRow}>
+        <div style={styles.progBar}><div style={{ ...styles.progBarFill, width: ((i) / pool.length) * 100 + "%", background: "#1f7d76" }} /></div>
+        <span style={{ ...styles.progText, color: "#1f7d76" }}>✓{correctCount}</span>
+      </div>
+
+      <div style={styles.quizPrompt}>
+        <div style={styles.quizPromptSub}>{q.sub}</div>
+        <div style={styles.quizPromptMain}>{q.prompt}</div>
+        <div style={styles.quizQ}>{mode === "e2j" ? "意味は？" : "英語は？"}</div>
+      </div>
+
+      <div style={styles.optGrid}>
+        {q.options.map((o) => {
+          let st = styles.optBtn;
+          if (picked) {
+            if (o.id === q.answerId) st = styles.optCorrect;
+            else if (o.id === picked) st = styles.optWrong;
+            else st = styles.optDim;
+          }
+          return (
+            <button key={o.id} onClick={() => choose(o.id)} style={st} disabled={!!picked}>
+              {o.label}
+              {picked && o.id === q.answerId && <span style={styles.optIcon}>✓</span>}
+              {picked && o.id === picked && o.id !== q.answerId && <span style={styles.optIcon}>✕</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {picked && (
+        <div className="fade-in" style={styles.quizFeedback}>
+          <div style={picked === q.answerId ? styles.fbCorrect : styles.fbWrong}>
+            {picked === q.answerId ? "せいかい！🎉" : "おしい！もう一度かくにん 👇"}
+          </div>
+          <div style={styles.fbCard}>
+            <b style={{ fontSize: 20 }}>{q.word.word}</b> <span style={{ color: "#888" }}>[{q.word.phonetic}]</span>
+            <div style={{ marginTop: 4 }}>{q.word.meaning}</div>
+            <div style={{ marginTop: 8, color: "#e85d2f", fontWeight: 600 }}>▶ {q.word.ex}</div>
+            <div style={{ color: "#777", fontSize: 14 }}>{q.word.exJa}</div>
+          </div>
+          <button onClick={advance} style={styles.nextBig}>
+            {i < pool.length - 1 ? "次の問題へ →" : "結果を見る 🏁"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ----- 結果 -----
+function QuizResult({ result, onRetry, onReviewWrong, onHome }) {
+  if (!result) return null;
+  const { total, correct, wrong } = result;
+  const pct = Math.round((correct / total) * 100);
+  let msg = "もう少し！くり返せば必ず覚えられるよ 💪";
+  let emoji = "🌱";
+  if (pct === 100) { msg = "パーフェクト！すごい！🏆"; emoji = "🏆"; }
+  else if (pct >= 80) { msg = "よくできました！この調子！⭐"; emoji = "🌟"; }
+  else if (pct >= 60) { msg = "いい感じ！あと一歩！👍"; emoji = "😊"; }
+
+  return (
+    <div className="fade-in">
+      <section style={{ ...styles.card, textAlign: "center", paddingTop: 36 }}>
+        <div style={{ fontSize: 56 }}>{emoji}</div>
+        <div style={styles.resultScore}>{correct} <span style={{ fontSize: 26, color: "#bbb" }}>/ {total}</span></div>
+        <div style={styles.resultPct}>正答率 {pct}%</div>
+        <div style={styles.resultMsg}>{msg}</div>
+      </section>
+
+      {wrong.length > 0 && (
+        <section style={styles.card}>
+          <h2 style={styles.cardTitle}>🔁 まちがえた単語（{wrong.length}）</h2>
+          {wrong.map((w) => (
+            <div key={w.id} style={styles.wrongRow}>
+              <div>
+                <b style={{ fontSize: 17 }}>{w.word}</b> <span style={{ color: "#999", fontSize: 13 }}>[{w.phonetic}]</span>
+                <div style={{ fontSize: 14, color: "#555" }}>{w.meaning}</div>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <div style={styles.actionGrid}>
+        {wrong.length > 0 && (
+          <button onClick={onReviewWrong} style={{ ...styles.startBtn, background: "linear-gradient(135deg,#ff8a5c,#e85d2f)", margin: 0 }}>
+            まちがえた{wrong.length}問だけ再挑戦
+          </button>
+        )}
+        <button onClick={onRetry} style={{ ...styles.startBtn, margin: 0 }}>もう一度テスト</button>
+      </div>
+      <button onClick={onHome} style={styles.resetBtn}>ホームにもどる</button>
+    </div>
+  );
+}
+
+function TopBar({ onBack, title }) {
+  return (
+    <div style={styles.topBar}>
+      <button onClick={onBack} style={styles.backBtn}>←</button>
+      <span style={styles.topTitle}>{title}</span>
+      <span style={{ width: 40 }} />
+    </div>
+  );
+}
+
+function Footer() {
+  return <footer style={styles.footer}>『英検3級 単語帳A』より・学習用アプリ</footer>;
+}
+
+// ============================================================
+//  スタイル
+// ============================================================
+const globalCss = `
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to {opacity:1; transform:none;} }
+  .fade-in { animation: fadeIn .35s ease both; }
+  button { font-family: inherit; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+`;
+
+const C = {
+  bg: "#fff7f2",
+  orange: "#e85d2f",
+  orangeLight: "#ff8a5c",
+  ink: "#33271f",
+  teal: "#1f7d76",
+  cream: "#ffffff",
+  line: "#f0d9cc",
+};
+
+const styles = {
+  app: {
+    minHeight: "100vh",
+    background: `radial-gradient(circle at 0% 0%, #ffe9dd 0%, ${C.bg} 45%)`,
+    fontFamily: "'Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic',sans-serif",
+    color: C.ink,
+    paddingBottom: 40,
+  },
+  main: { maxWidth: 560, margin: "0 auto", padding: "16px 16px 0" },
+
+  header: { position: "sticky", top: 0, zIndex: 20, background: "rgba(255,247,242,.9)", backdropFilter: "blur(8px)", borderBottom: `2px solid ${C.line}` },
+  headerInner: { maxWidth: 560, margin: "0 auto", padding: "10px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  logoBtn: { display: "flex", alignItems: "center", gap: 10, background: "none", border: "none", padding: 0 },
+  logoMark: { width: 36, height: 36, borderRadius: 10, background: `linear-gradient(135deg,${C.orangeLight},${C.orange})`, color: "#fff", display: "grid", placeItems: "center", fontWeight: 800, fontSize: 20, boxShadow: "0 3px 8px rgba(232,93,47,.35)" },
+  logoText: { display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.2, fontWeight: 800, fontSize: 16, color: C.ink },
+  logoSub: { fontSize: 10.5, fontWeight: 600, color: C.orange, marginTop: 2 },
+  headerStat: { textAlign: "right", minWidth: 88 },
+  headerStatNum: { fontWeight: 800, fontSize: 18, color: C.orange },
+  slash: { color: "#c9b5a8", fontSize: 13, fontWeight: 600 },
+  headerBar: { height: 6, background: "#f3ddd0", borderRadius: 6, marginTop: 3, overflow: "hidden" },
+  headerBarFill: { height: "100%", background: `linear-gradient(90deg,${C.orangeLight},${C.orange})`, borderRadius: 6, transition: "width .6s ease" },
+
+  hero: { background: `linear-gradient(135deg,${C.orangeLight},${C.orange})`, borderRadius: 22, padding: "20px 18px", color: "#fff", display: "flex", gap: 16, alignItems: "center", boxShadow: "0 10px 26px rgba(232,93,47,.3)", marginBottom: 16 },
+  heroRing: { position: "relative", flexShrink: 0, width: 132, height: 132, display: "grid", placeItems: "center" },
+  heroRingText: { position: "absolute", textAlign: "center", lineHeight: 1 },
+  heroPct: { fontSize: 34, fontWeight: 800 },
+  heroPctLabel: { fontSize: 12, fontWeight: 600, marginTop: 4, opacity: .9 },
+  heroInfo: { flex: 1 },
+  heroTitle: { fontSize: 20, fontWeight: 800, margin: "0 0 12px", whiteSpace: "pre-line", lineHeight: 1.4 },
+  heroChips: { display: "flex", flexWrap: "wrap", gap: 6 },
+  chipKnown: { background: "rgba(255,255,255,.95)", color: C.orange, fontWeight: 700, fontSize: 12, padding: "5px 10px", borderRadius: 20 },
+  chipLearn: { background: "rgba(255,255,255,.25)", color: "#fff", fontWeight: 700, fontSize: 12, padding: "5px 10px", borderRadius: 20 },
+  chipRest: { background: "rgba(255,255,255,.15)", color: "#fff", fontWeight: 700, fontSize: 12, padding: "5px 10px", borderRadius: 20 },
+
+  card: { background: C.cream, borderRadius: 18, padding: 18, marginBottom: 16, boxShadow: "0 4px 16px rgba(180,120,90,.1)", border: `1px solid ${C.line}` },
+  cardTitle: { fontSize: 16, fontWeight: 800, margin: "0 0 12px", color: C.ink },
+  segLabel: { fontSize: 12.5, fontWeight: 700, color: "#a98a78", marginBottom: 8 },
+  segGroup: { display: "flex", flexDirection: "column", gap: 8 },
+  segOn: { padding: "12px 14px", borderRadius: 12, border: `2px solid ${C.orange}`, background: "#fff1ea", color: C.orange, fontWeight: 800, fontSize: 14.5, textAlign: "left" },
+  segOff: { padding: "12px 14px", borderRadius: 12, border: `2px solid ${C.line}`, background: "#fff", color: "#8a7568", fontWeight: 700, fontSize: 14.5, textAlign: "left" },
+  segWrap: { display: "flex", flexWrap: "wrap", gap: 8 },
+  pillOn: { padding: "8px 14px", borderRadius: 20, border: `2px solid ${C.orange}`, background: C.orange, color: "#fff", fontWeight: 800, fontSize: 13.5 },
+  pillOff: { padding: "8px 14px", borderRadius: 20, border: `2px solid ${C.line}`, background: "#fff", color: "#8a7568", fontWeight: 700, fontSize: 13.5 },
+  countNote: { marginTop: 14, fontSize: 14, fontWeight: 600, color: "#6b5648" },
+
+  actionGrid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 },
+  bigAction: { border: "none", borderRadius: 18, padding: "20px 14px", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, boxShadow: "0 8px 20px rgba(180,120,90,.25)" },
+  bigActionIcon: { fontSize: 34 },
+  bigActionTitle: { fontSize: 16, fontWeight: 800 },
+  bigActionDesc: { fontSize: 11.5, opacity: .9, fontWeight: 600, textAlign: "center" },
+  resetBtn: { display: "block", margin: "8px auto 0", background: "none", border: "none", color: "#bda494", fontSize: 13, fontWeight: 600, textDecoration: "underline" },
+
+  topBar: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  backBtn: { width: 40, height: 40, borderRadius: 12, border: `2px solid ${C.line}`, background: "#fff", fontSize: 20, color: C.orange, fontWeight: 800 },
+  topTitle: { fontSize: 16, fontWeight: 800, color: C.ink },
+
+  progRow: { display: "flex", alignItems: "center", gap: 10, marginBottom: 14 },
+  progText: { fontSize: 13, fontWeight: 800, color: C.orange, whiteSpace: "nowrap" },
+  progBar: { flex: 1, height: 8, background: "#f3ddd0", borderRadius: 8, overflow: "hidden" },
+  progBarFill: { height: "100%", background: `linear-gradient(90deg,${C.orangeLight},${C.orange})`, borderRadius: 8, transition: "width .4s ease" },
+
+  cardScene: { perspective: 1200, marginBottom: 16, cursor: "pointer" },
+  flipCard: { position: "relative", width: "100%", minHeight: 320, transformStyle: "preserve-3d", transition: "transform .5s cubic-bezier(.4,.2,.2,1)" },
+  faceFront: { position: "absolute", inset: 0, backfaceVisibility: "hidden", background: "#fff", borderRadius: 20, border: `2px solid ${C.line}`, boxShadow: "0 8px 24px rgba(180,120,90,.15)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, gap: 8 },
+  faceBack: { position: "absolute", inset: 0, backfaceVisibility: "hidden", transform: "rotateY(180deg)", background: "linear-gradient(160deg,#fff,#fff4ee)", borderRadius: 20, border: `2px solid ${C.orange}`, boxShadow: "0 8px 24px rgba(232,93,47,.18)", display: "flex", flexDirection: "column", justifyContent: "center", padding: 24, gap: 14 },
+  posTag: { background: "#fff1ea", color: C.orange, fontWeight: 800, fontSize: 12, padding: "4px 12px", borderRadius: 20 },
+  cardWord: { fontSize: 42, fontWeight: 800, color: C.ink, letterSpacing: .5 },
+  cardPhon: { fontSize: 16, color: "#9b8273", fontWeight: 600 },
+  cardKana: { fontSize: 15, color: C.orange, fontWeight: 700 },
+  tapHint: { position: "absolute", bottom: 16, fontSize: 12, color: "#c4ab9b", fontWeight: 600 },
+  badgeKnown: { background: C.teal, color: "#fff", fontWeight: 700, fontSize: 12, padding: "3px 10px", borderRadius: 14 },
+  badgeLearn: { background: "#f0c44a", color: "#5a4500", fontWeight: 700, fontSize: 12, padding: "3px 10px", borderRadius: 14 },
+  backMeaning: { fontSize: 24, fontWeight: 800, color: C.orange, lineHeight: 1.4 },
+  backEx: { background: "#fff", borderRadius: 12, padding: "12px 14px", border: `1px solid ${C.line}` },
+  backExEn: { fontWeight: 700, color: C.ink, fontSize: 16 },
+  backExJa: { color: "#7a6557", fontSize: 14, marginTop: 4 },
+  backNote: { fontSize: 13, color: "#8a7568", background: "#fffaf6", borderRadius: 10, padding: "10px 12px", lineHeight: 1.6, border: `1px dashed ${C.line}` },
+
+  studyBtnRow: { display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 10, marginBottom: 10 },
+  btnLearn: { padding: "15px", borderRadius: 14, border: `2px solid #f0c44a`, background: "#fff8e6", color: "#9a7400", fontWeight: 800, fontSize: 15 },
+  btnKnown: { padding: "15px", borderRadius: 14, border: "none", background: `linear-gradient(135deg,#3aa9a0,${C.teal})`, color: "#fff", fontWeight: 800, fontSize: 16, boxShadow: "0 6px 16px rgba(31,125,118,.3)" },
+  navRow: { display: "flex", gap: 10 },
+  navBtn: { flex: 1, padding: "12px", borderRadius: 12, border: `2px solid ${C.line}`, background: "#fff", color: "#8a7568", fontWeight: 700, fontSize: 14 },
+
+  startBtn: { display: "block", width: "100%", padding: "17px", borderRadius: 16, border: "none", background: `linear-gradient(135deg,#3aa9a0,${C.teal})`, color: "#fff", fontWeight: 800, fontSize: 17, boxShadow: "0 8px 20px rgba(31,125,118,.3)", margin: "4px 0 12px" },
+
+  quizPrompt: { background: "#fff", borderRadius: 18, border: `2px solid ${C.line}`, padding: "26px 18px", textAlign: "center", marginBottom: 16, boxShadow: "0 6px 18px rgba(180,120,90,.12)" },
+  quizPromptSub: { fontSize: 13, color: "#a98a78", fontWeight: 600, marginBottom: 8 },
+  quizPromptMain: { fontSize: 30, fontWeight: 800, color: C.ink, lineHeight: 1.35 },
+  quizQ: { marginTop: 10, fontSize: 13, color: C.teal, fontWeight: 700 },
+  optGrid: { display: "flex", flexDirection: "column", gap: 10 },
+  optBtn: { padding: "16px 18px", borderRadius: 14, border: `2px solid ${C.line}`, background: "#fff", color: C.ink, fontWeight: 700, fontSize: 16, textAlign: "left", position: "relative", transition: "all .15s" },
+  optCorrect: { padding: "16px 18px", borderRadius: 14, border: `2px solid ${C.teal}`, background: "#e6f5f3", color: C.teal, fontWeight: 800, fontSize: 16, textAlign: "left", position: "relative" },
+  optWrong: { padding: "16px 18px", borderRadius: 14, border: `2px solid #e0573f`, background: "#fdeae5", color: "#c0432d", fontWeight: 800, fontSize: 16, textAlign: "left", position: "relative" },
+  optDim: { padding: "16px 18px", borderRadius: 14, border: `2px solid ${C.line}`, background: "#faf4f0", color: "#bba99c", fontWeight: 600, fontSize: 16, textAlign: "left", position: "relative" },
+  optIcon: { position: "absolute", right: 16, top: "50%", transform: "translateY(-50%)", fontSize: 18, fontWeight: 800 },
+
+  quizFeedback: { marginTop: 16 },
+  fbCorrect: { fontSize: 18, fontWeight: 800, color: C.teal, textAlign: "center", marginBottom: 10 },
+  fbWrong: { fontSize: 18, fontWeight: 800, color: "#c0432d", textAlign: "center", marginBottom: 10 },
+  fbCard: { background: "#fff", borderRadius: 14, border: `1px solid ${C.line}`, padding: "14px 16px", lineHeight: 1.5 },
+  nextBig: { display: "block", width: "100%", marginTop: 14, padding: "16px", borderRadius: 14, border: "none", background: `linear-gradient(135deg,${C.orangeLight},${C.orange})`, color: "#fff", fontWeight: 800, fontSize: 16, boxShadow: "0 6px 16px rgba(232,93,47,.3)" },
+
+  resultScore: { fontSize: 52, fontWeight: 800, color: C.orange, marginTop: 8 },
+  resultPct: { fontSize: 17, fontWeight: 700, color: "#8a7568" },
+  resultMsg: { fontSize: 16, fontWeight: 700, color: C.ink, marginTop: 12 },
+  wrongRow: { display: "flex", alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${C.line}` },
+
+  footer: { textAlign: "center", fontSize: 11.5, color: "#c4ab9b", marginTop: 18, padding: "0 16px" },
+};
+
+const rootEl = document.getElementById("root");
+const root = ReactDOM.createRoot(rootEl);
+root.render(<App />);
+</script>
+</body>
+</html>
